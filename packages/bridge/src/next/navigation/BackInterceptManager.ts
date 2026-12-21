@@ -21,11 +21,31 @@ export interface BackInterceptConfig {
   basePath?: string;
 }
 
+export interface BackInterceptOptions {
+  /**
+   * Whether the trap is pushed again after a back press, so the next press is
+   * intercepted too. Defaults to `true`.
+   *
+   * Set it to `false` for an intercept that closes something, like a dialog or
+   * a sheet: a back press turns the intercept off and fires the callback
+   * without pushing anything. Pushing a history entry inside the back event
+   * has no user activation behind it, so Chromium (Chrome, Android WebView)
+   * marks the page's entries as skippable until the user next taps the page.
+   * Android's `WebView.canGoBack()` then returns `false`, and a host that
+   * closes the WebView on that closes it on the next back press instead of
+   * going to the previous page. The intercept arms again when it is
+   * re-activated, which happens during the tap that reopens the dialog.
+   */
+  rearm?: boolean;
+}
+
 interface InterceptEntry {
   id: string;
   onBackCallback: () => void;
   path: BackInterceptPath;
   isActive: boolean;
+  /** See {@link BackInterceptOptions.rearm}. */
+  rearm: boolean;
   /** Monotonic registration order, for LIFO selection. */
   order: number;
 }
@@ -83,6 +103,7 @@ class BackInterceptManager {
     onBackCallback: () => void,
     path: BackInterceptPath = GLOBAL_PATH,
     isActive = true,
+    options: BackInterceptOptions = {},
   ): string {
     if (typeof window === "undefined") return "";
 
@@ -92,6 +113,7 @@ class BackInterceptManager {
       onBackCallback,
       path,
       isActive,
+      rearm: options.rearm ?? true,
       order: this.counter,
     });
     this.syncTrap();
@@ -300,6 +322,15 @@ class BackInterceptManager {
     // now forward history, discarded by the next push.
     this.releaseTrapCount(href);
     const entry = this.findBestActiveEntry();
+
+    if (entry && !entry.rearm) {
+      // Turn it off here rather than waiting for the caller's state update, so
+      // syncTrap() does not push a trap for it from inside the back event.
+      entry.isActive = false;
+      entry.onBackCallback();
+      this.syncTrap(); // re-arms only for other intercepts still active
+      return;
+    }
 
     if (entry) {
       // Re-push the trap to keep intercepting future presses, then fire.

@@ -149,6 +149,19 @@ How it behaves:
 - A forward press never fires it.
 - If the user leaves the page while it is armed, the extra history entry it used is skipped when they come back, so no back press is wasted.
 
+### Closing a dialog or a sheet with back
+
+For something that back should close, pass `{ rearm: false }`:
+
+```tsx
+const [isOpen, setIsOpen] = useState(false);
+useBackIntercept(() => setIsOpen(false), pathname, isOpen, { rearm: false });
+```
+
+A back press then turns the intercept off and fires the callback, without pushing a new history entry. It arms again when `isOpen` becomes `true`, during the tap that opens the dialog.
+
+Why it matters on Android: the default re-arms by pushing a history entry from inside the back press. No user tap is behind that push, so Chrome and Android WebView mark the page's history entries as skippable until the user next taps the page. `WebView.canGoBack()` then returns `false`, so a host that closes the WebView in that case closes it on the next back press instead of going to the previous page. A flow that always gets a tap between two back presses, like a discard dialog with its own buttons, is not affected, so the default stays as it is.
+
 ## Lower-level exports
 
 For custom setups, `nbridge/next` also exports the pieces `useBridgeBack` is built from:
@@ -158,6 +171,7 @@ import {
   useBackIntercept,          // React hook around the back-intercept manager
   BackInterceptManager,      // singleton managing popstate interception
   type BackInterceptPath,    // "*" | string | RegExp — what an intercept matches
+  type BackInterceptOptions, // { rearm } — see "Closing a dialog or a sheet with back"
   setupBackInterception,     // imperative one-shot intercept, returns cleanup
   canNavigateBack,           // session- or browser-mode back check
   resolveNavigationMode,
