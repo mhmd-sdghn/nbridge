@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import {
   BackInterceptManager,
+  type BackInterceptOptions,
   type BackInterceptPath,
 } from "./BackInterceptManager";
 
@@ -24,11 +25,15 @@ import {
  *   updates the entry in-place (via manager.update) without changing its stack
  *   position, so a declarative `useBackIntercept(cb, path, isModalOpen)` works.
  *   Defaults to true.
+ * @param options - Read once, at registration. Pass `{ rearm: false }` for an
+ *   intercept that closes a dialog or a sheet; see
+ *   {@link BackInterceptOptions.rearm}.
  */
 export function useBackIntercept(
   onBackCallback: () => void,
   pathName?: BackInterceptPath,
   initiallyActive = true,
+  options?: BackInterceptOptions,
 ) {
   const manager = BackInterceptManager.getInstance();
   const idRef = useRef<string | null>(null);
@@ -43,6 +48,7 @@ export function useBackIntercept(
   // change to initiallyActive does not force a re-register.
   const initiallyActiveRef = useRef(initiallyActive);
   initiallyActiveRef.current = initiallyActive;
+  const optionsRef = useRef(options);
 
   // An inline regex literal is a new object every render; key on its source
   // and flags so it does not re-register (and lose its stack position) each time.
@@ -56,6 +62,7 @@ export function useBackIntercept(
       () => callbackRef.current(),
       pathRef.current,
       initiallyActiveRef.current,
+      optionsRef.current,
     );
     return () => {
       if (idRef.current) {

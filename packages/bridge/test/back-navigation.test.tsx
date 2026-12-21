@@ -248,6 +248,91 @@ describe("BackInterceptManager trap bookkeeping", () => {
   });
 });
 
+describe("BackInterceptManager with rearm: false", () => {
+  const isOnTrap = () => !!window.history.state?.__backInterceptTrap;
+
+  it("fires once and pushes nothing from inside the back press", async () => {
+    const manager = BackInterceptManager.getInstance();
+    const onBack = vi.fn();
+    manager.register(onBack, "*", true, { rearm: false });
+    await flushHistory();
+    expect(isOnTrap()).toBe(true);
+
+    const pushState = vi.spyOn(History.prototype, "pushState");
+    window.history.back();
+    await flushHistory();
+
+    expect(onBack).toHaveBeenCalledTimes(1);
+    expect(pushState).not.toHaveBeenCalled();
+    expect(isOnTrap()).toBe(false);
+    pushState.mockRestore();
+  });
+
+  it("arms again when re-activated", async () => {
+    const manager = BackInterceptManager.getInstance();
+    const onBack = vi.fn();
+    const id = manager.register(onBack, "*", true, { rearm: false });
+    await flushHistory();
+    window.history.back();
+    await flushHistory();
+
+    manager.update(id, { isActive: true }); // the dialog opens again
+    expect(isOnTrap()).toBe(true);
+    window.history.back();
+    await flushHistory();
+
+    expect(onBack).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps the trap for another intercept that is still active", async () => {
+    const manager = BackInterceptManager.getInstance();
+    const onPageBack = vi.fn();
+    const onDialogBack = vi.fn();
+    manager.register(onPageBack, "*", true);
+    manager.register(onDialogBack, "*", true, { rearm: false });
+    await flushHistory();
+
+    window.history.back();
+    await flushHistory();
+    expect(onDialogBack).toHaveBeenCalledTimes(1);
+    expect(onPageBack).not.toHaveBeenCalled();
+    expect(isOnTrap()).toBe(true);
+
+    window.history.back();
+    await flushHistory();
+    expect(onPageBack).toHaveBeenCalledTimes(1);
+    expect(onDialogBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("re-arms by default", async () => {
+    const onBack = vi.fn();
+    BackInterceptManager.getInstance().register(onBack, "*", true);
+    await flushHistory();
+
+    window.history.back();
+    await flushHistory();
+
+    expect(onBack).toHaveBeenCalledTimes(1);
+    expect(isOnTrap()).toBe(true);
+  });
+
+  it("is passed through by useBackIntercept", async () => {
+    const onBack = vi.fn();
+    function Dialog() {
+      useBackIntercept(onBack, "*", true, { rearm: false });
+      return null;
+    }
+    render(<Dialog />);
+    await flushHistory();
+
+    window.history.back();
+    await flushHistory();
+
+    expect(onBack).toHaveBeenCalledTimes(1);
+    expect(isOnTrap()).toBe(false);
+  });
+});
+
 describe("routerBackOrShutdown with an intercept trap on top", () => {
   it("leaves the page in one call instead of only popping the trap", async () => {
     window.history.pushState({}, "", "/list/");

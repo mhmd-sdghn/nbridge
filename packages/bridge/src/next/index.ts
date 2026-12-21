@@ -14,6 +14,7 @@ export {
 export {
   type BackInterceptConfig,
   BackInterceptManager,
+  type BackInterceptOptions,
   type BackInterceptPath,
 } from "./navigation/BackInterceptManager";
 export {
