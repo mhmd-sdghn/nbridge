@@ -1,5 +1,11 @@
 # nbridge
 
+## 0.3.2
+
+### Patch Changes
+
+- [#12](https://github.com/mhmd-sdghn/nbridge/pull/12) [`2ceca2c`](https://github.com/mhmd-sdghn/nbridge/commit/2ceca2c873c49868049a3cbaa7db4a12454e2d86) Thanks [@devsajad](https://github.com/devsajad)! - `useBackIntercept` and `BackInterceptManager.register` take a new `{ rearm: false }` option for intercepts that close a dialog or a sheet. A back press then turns the intercept off and fires the callback without pushing a history entry from inside the back event. On Android, that push made the WebView treat the page's history as skippable, so the next back press closed the WebView instead of going to the previous page. The default behaviour is unchanged.
+
 ## 0.3.1
 
 ### Patch Changes

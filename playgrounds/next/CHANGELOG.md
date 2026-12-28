@@ -1,5 +1,12 @@
 # playground-next
 
+## 0.0.9
+
+### Patch Changes
+
+- Updated dependencies [[`2ceca2c`](https://github.com/mhmd-sdghn/nbridge/commit/2ceca2c873c49868049a3cbaa7db4a12454e2d86)]:
+  - nbridge@0.3.2
+
 ## 0.0.8
 
 ### Patch Changes
